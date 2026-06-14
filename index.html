@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лимбда — Кибер-безопасность | Хакерша Лейми</title>
+    <style>
+        :root {
+            --bg-deep: #060b14;
+            --bg-surface: #0c1424;
+            --bg-card: #101a2e;
+            --neon-cyan: #00e5ff;
+            --neon-purple: #b44dff;
+            --neon-green: #39ff8c;
+            --neon-pink: #ff6bb5;
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0b0;
+            --text-muted: #5c6270;
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --glow-cyan: 0 0 30px rgba(0, 229, 255, 0.3);
+            --glow-purple: 0 0 30px rgba(180, 77, 255, 0.3);
+            --glow-pink: 0 0 30px rgba(255, 107, 181, 0.3);
+            --transition: 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+            --transition-fast: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ============ ФОН ============ */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.025;
+            background-image:
+                linear-gradient(rgba(0, 229, 255, 0.4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.4) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+        }
+        .bg-glow-1,
+        .bg-glow-2 {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
+            filter: blur(130px);
+            opacity: 0.1;
+            animation: drift 22s ease-in-out infinite;
+        }
+        .bg-glow-1 {
+            width: 650px;
+            height: 650px;
+            background: var(--neon-cyan);
+            top: -250px;
+            left: -180px;
+        }
+        .bg-glow-2 {
+            width: 550px;
+            height: 550px;
+            background: var(--neon-purple);
+            bottom: -200px;
+            right: -120px;
+            animation-delay: -11s;
+        }
+        @keyframes drift {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            25% {
+                transform: translate(70px, -50px) scale(1.18);
+            }
+            50% {
+                transform: translate(-40px, 60px) scale(0.88);
+            }
+            75% {
+                transform: translate(-60px, -40px) scale(1.12);
+            }
+        }
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.03;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.8) 2px,
+                rgba(0, 0, 0, 0.8) 4px
+            );
+        }
+
+        /* ============ ОБЩИЕ КОМПОНЕНТЫ ============ */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 30px;
+            position: relative;
+            z-index: 1;
+        }
+        .section {
+            position: relative;
+            padding: 100px 0;
+            z-index: 1;
+        }
+        .section-label {
+            font-size: 0.7rem;
+            letter-spacing: 0.35em;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            font-weight: 600;
+            display: inline-block;
+            padding: 6px 18px;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 30px;
+            background: rgba(0, 229, 255, 0.04);
+        }
+        .section-title {
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 300;
+            letter-spacing: 0.03em;
+            color: var(--text-primary);
+            margin-bottom: 18px;
+            line-height: 1.2;
+        }
+        .section-title .highlight {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 500;
+        }
+        .section-text {
+            font-size: 1rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+            max-width: 600px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 14px 36px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            border: none;
+            font-weight: 600;
+            transition: all var(--transition-fast);
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan), #00b8d4);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 0 55px rgba(0, 229, 255, 0.55);
+            transform: translateY(-3px);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--neon-cyan);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+        }
+        .btn-outline:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 229, 255, 0.06);
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.25);
+        }
+        .btn-pink {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: #fff;
+            box-shadow: var(--glow-pink);
+        }
+        .btn-pink:hover {
+            box-shadow: 0 0 45px rgba(255, 107, 181, 0.6);
+            transform: translateY(-3px);
+        }
+
+        /* ============ ХЕДЕР ============ */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all var(--transition);
+        }
+        .header.scrolled {
+            background: rgba(6, 11, 20, 0.92);
+            backdrop-filter: blur(25px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 30px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+        }
+        .header-logo {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-transform: uppercase;
+        }
+        .header-logo-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: #000;
+            font-weight: 900;
+            box-shadow: var(--glow-cyan);
+            transform: rotate(-3deg);
+            transition: transform var(--transition-fast);
+        }
+        .header-logo:hover .header-logo-icon {
+            transform: rotate(3deg) scale(1.1);
+        }
+        .header-nav {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+        .header-nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            transition: color var(--transition-fast);
+            font-weight: 500;
+        }
+        .header-nav a:hover {
+            color: var(--neon-pink);
+        }
+        .header-phone {
+            color: var(--neon-pink) !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.06em !important;
+        }
+        .header-phone:hover {
+            text-shadow: 0 0 15px rgba(255, 107, 181, 0.5);
+        }
+
+        /* ============ HERO ============ */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 140px 30px 80px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-content {
+            max-width: 800px;
+        }
+        .hero-badge {
+            display: inline-block;
+            padding: 8px 22px;
+            border: 1px solid rgba(255, 107, 181, 0.3);
+            border-radius: 50px;
+            font-size: 0.7rem;
+            letter-spacing: 0.25em;
+            color: var(--neon-pink);
+            text-transform: uppercase;
+            margin-bottom: 28px;
+            background: rgba(255, 107, 181, 0.05);
+            animation: fadeInUp 0.8s ease-out;
+        }
+        .hero-title {
+            font-size: clamp(2.8rem, 7vw, 5.5rem);
+            font-weight: 200;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+            line-height: 1.08;
+            margin-bottom: 22px;
+            animation: fadeInUp 0.8s ease-out 0.15s both;
+        }
+        .hero-title .glow-text {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 400;
+            animation: glitch-text 3s infinite;
+        }
+        @keyframes glitch-text {
+            0%,
+            100% {
+                text-shadow: 2px 2px 0 rgba(255, 107, 181, 0.7), -2px -2px 0 rgba(0, 229, 255, 0.7);
+            }
+            25% {
+                text-shadow: -2px 2px 0 rgba(0, 229, 255, 0.7), 2px -2px 0 rgba(255, 107, 181, 0.7);
+            }
+            50% {
+                text-shadow: 2px -2px 0 rgba(180, 77, 255, 0.7), -2px 2px 0 rgba(0, 229, 255, 0.7);
+            }
+            75% {
+                text-shadow: -2px -2px 0 rgba(0, 229, 255, 0.7), 2px 2px 0 rgba(255, 107, 181, 0.7);
+            }
+        }
+        .hero-subtitle {
+            font-size: 1.15rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            margin-bottom: 44px;
+            max-width: 540px;
+            margin-left: auto;
+            margin-right: auto;
+            animation: fadeInUp 0.8s ease-out 0.3s both;
+        }
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeInUp 0.8s ease-out 0.45s both;
+        }
+        .hero-stats {
+            display: flex;
+            gap: 50px;
+            justify-content: center;
+            margin-top: 70px;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.8s ease-out 0.6s both;
+        }
+        .hero-stat-value {
+            font-size: 2.4rem;
+            font-weight: 600;
+            color: var(--neon-pink);
+            text-shadow: 0 0 30px rgba(255, 107, 181, 0.5);
+        }
+        .hero-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(35px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ============ ФИШКИ ============ */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 28px;
+            margin-top: 50px;
+        }
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 40px 28px;
+            transition: all var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-pink), transparent);
+            opacity: 0;
+            transition: opacity var(--transition-fast);
+        }
+        .feature-card:hover {
+            border-color: rgba(255, 107, 181, 0.3);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), 0 0 35px rgba(255, 107, 181, 0.08);
+            transform: translateY(-5px);
+        }
+        .feature-card:hover::after {
+            opacity: 1;
+        }
+        .feature-icon {
+            font-size: 2.8rem;
+            margin-bottom: 16px;
+            display: block;
+        }
+        .feature-card h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            letter-spacing: 0.03em;
+        }
+        .feature-card p {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .feature-tag {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            background: rgba(255, 107, 181, 0.08);
+            color: var(--neon-pink);
+            border: 1px solid rgba(255, 107, 181, 0.2);
+        }
+
+        /* ============ БЛОК С ЛЕЙМИ ============ */
+        .leymi-section {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 28px;
+            padding: 50px 50px;
+            margin-top: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+        .leymi-section::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -15%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255, 107, 181, 0.06) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .leymi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        .leymi-avatar {
+            font-size: 8rem;
+            text-align: center;
+            filter: drop-shadow(0 0 40px rgba(255, 107, 181, 0.4));
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+        .leymi-text h3 {
+            font-size: 2rem;
+            font-weight: 300;
+            letter-spacing: 0.03em;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+        }
+        .leymi-text h3 span {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 600;
+        }
+        .leymi-text p {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+        .leymi-quote {
+            font-style: italic;
+            color: var(--neon-pink);
+            border-left: 3px solid var(--neon-pink);
+            padding-left: 18px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+            letter-spacing: 0.02em;
+        }
+
+        /* ============ КОНТАКТЫ ============ */
+        .contact-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-top: 40px;
+        }
+        .contact-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 30px 24px;
+            text-align: center;
+            transition: all var(--transition-fast);
+            text-decoration: none;
+            color: var(--text-primary);
+            display: block;
+        }
+        .contact-card:hover {
+            border-color: var(--neon-pink);
+            box-shadow: 0 10px 30px rgba(255, 107, 181, 0.1);
+            transform: translateY(-3px);
+        }
+        .contact-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+        .contact-card h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin-bottom: 6px;
+        }
+        .contact-card p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .contact-phone-highlight {
+            background: linear-gradient(135deg, rgba(255, 107, 181, 0.1), rgba(180, 77, 255, 0.1));
+            border: 2px solid rgba(255, 107, 181, 0.4) !important;
+            box-shadow: 0 0 25px rgba(255, 107, 181, 0.15);
+        }
+        .contact-phone-highlight p {
+            color: var(--neon-pink) !important;
+            font-weight: 700 !important;
+            font-size: 1.1rem !important;
+            letter-spacing: 0.05em !important;
+        }
+
+        /* ============ ФОРМА ============ */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 40px;
+        }
+        .form-input {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: all var(--transition-fast);
+            outline: none;
+        }
+        .form-input:focus {
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 20px rgba(255, 107, 181, 0.15);
+        }
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .form-submit {
+            padding: 15px 30px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            border: none;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: inherit;
+            box-shadow: var(--glow-pink);
+        }
+        .form-submit:hover {
+            box-shadow: 0 0 50px rgba(255, 107, 181, 0.6);
+            transform: translateY(-2px);
+        }
+        .form-success {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            color: var(--neon-green);
+            font-size: 1.1rem;
+        }
+        .form-success.visible {
+            display: block;
+        }
+
+        /* ============ ФУТЕР ============ */
+        .footer {
+            background: var(--bg-surface);
+            padding: 40px 30px 30px;
+            text-align: center;
+            border-top: 1px solid var(--border-subtle);
+            position: relative;
+            z-index: 1;
+        }
+        .footer-links {
+            display: flex;
+            gap: 28px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            transition: color var(--transition-fast);
+        }
+        .footer-links a:hover {
+            color: var(--neon-pink);
+        }
+        .footer-phone {
+            color: var(--neon-pink) !important;
+            font-weight: 600 !important;
+        }
+        .footer-copy {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        /* ============ АДАПТИВ ============ */
+        @media (max-width: 768px) {
+            .header-nav {
+                display: none;
+            }
+            .hero {
+                padding: 110px 20px 50px;
+                min-height: 90vh;
+            }
+            .hero-stats {
+                gap: 30px;
+                margin-top: 40px;
+            }
+            .leymi-grid,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .leymi-section {
+                padding: 35px 24px;
+                border-radius: 22px;
+            }
+            .leymi-avatar {
+                font-size: 5rem;
+            }
+            .contact-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фон -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+    <div class="scanlines"></div>
+
+    <!-- ХЕДЕР -->
+    <header class="header" id="header">
+        <a href="#" class="header-logo">
+            <span class="header-logo-icon">λ</span>
+            Лимбда
+        </a>
+        <nav class="header-nav">
+            <a href="#features">Фишки</a>
+            <a href="#leymi">Лейми</a>
+            <a href="#contact">Контакты</a>
+            <a href="tel:+79264168250" class="header-phone">📞 +7 (926) 416-82-50</a>
+        </nav>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+        <div class="hero-content">
+            <div class="hero-badge">🦊 Кибер-группа «Лимбда»</div>
+            <h1 class="hero-title">
+                Твой цифровой <span class="glow-text">щит и меч</span>
+            </h1>
+            <p class="hero-subtitle">
+                Мы — команда <strong>Владимира</strong> под предводительством Хакерши Лейми. Объясняем кибер-угрозы на пальцах, защищаем бизнес и делаем это с харизмой.
+            </p>
+            <div class="hero-buttons">
+                <a href="tel:+79264168250" class="btn btn-pink">📞 Позвонить Владимиру</a>
+                <a href="#contact" class="btn btn-outline">Написать нам</a>
+            </div>
+            <div class="hero-stats">
+                <div><div class="hero-stat-value">24/7</div><div class="hero-stat-label">На связи</div></div>
+                <div><div class="hero-stat-value">⚡</div><div class="hero-stat-label">Быстрая реакция</div></div>
+                <div><div class="hero-stat-value">🦊</div><div class="hero-stat-label">Лейми одобряет</div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ФИШКИ -->
+    <section class="section" id="features">
+        <div class="container">
+            <span class="section-label">Что мы умеем</span>
+            <h2 class="section-title">Кибер-защита <span class="highlight">с душой</span></h2>
+            <p class="section-text">Без скучных лекций и страшилок. Мы переводим «хакинг» на понятный язык и помогаем спать спокойно.</p>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">🛡️</span>
+                    <h3>Мониторинг угроз</h3>
+                    <p>Следим за твоим периметром 24/7. Обнаружим атаку раньше, чем ты допьёшь утренний кофе.</p>
+                    <span class="feature-tag">Реальное время</span>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🔍</span>
+                    <h3>Разбор инцидентов</h3>
+                    <p>Найдём источник атаки и расскажем, как закрыть уязвимость. Иногда — с мемами для наглядности.</p>
+                    <span class="feature-tag">Форензик</span>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🎓</span>
+                    <h3>Обучение команды</h3>
+                    <p>Гайды от Лейми: как не стать жертвой фишинга и почему пароль «12345» — это приглашение в гости.</p>
+                    <span class="feature-tag">Без занудства</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЛЕЙМИ -->
+    <section class="section" id="leymi">
+        <div class="container">
+            <span class="section-label">Душа команды</span>
+            <h2 class="section-title">Хакерша <span class="highlight">Лейми</span> 🦊💜</h2>
+            <p class="section-text" style="margin-bottom: 30px;">Взламывает стереотипы, собирает банданы и объясняет кибербез так, что даже бабушка поймёт.</p>
+
+            <div class="leymi-section">
+                <div class="leymi-grid">
+                    <div class="leymi-avatar">🦊💻</div>
+                    <div class="leymi-text">
+                        <h3>Привет, я <span>Лейми</span></h3>
+                        <p>Я — лицо и голос «Лимбды». Моя миссия: чтобы твой бизнес не попал в сводки новостей о взломах. Всё просто: профилактика, хороший софт и щепотка паранойи.</p>
+                        <p>Работаю в тандеме с <strong>Владимиром</strong> — он решает технические вопросы, а я добавляю стиля и перевожу с «хакерского» на человеческий.</p>
+                        <div class="leymi-quote">
+                            «Лучшая защита — это когда злоумышленник видит твой периметр и идёт искать жертву попроще.» — Лейми
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- КОНТАКТЫ -->
+    <section class="section" id="contact">
+        <div class="container">
+            <span class="section-label">Связаться</span>
+            <h2 class="section-title">Готов <span class="highlight">к диалогу</span>?</h2>
+            <p class="section-text">Позвони или напиши — Владимир и Лейми на связи. Без спама, только конкретика и пара шуток.</p>
+
+            <div class="contact-cards">
+                <a href="tel:+79264168250" class="contact-card contact-phone-highlight">
+                    <div class="contact-icon">📞</div>
+                    <h4>Позвонить Владимиру</h4>
+                    <p>+7 (926) 416-82-50</p>
+                </a>
+                <a href="mailto:leymi@limbda.ru" class="contact-card">
+                    <div class="contact-icon">📧</div>
+                    <h4>Написать на почту</h4>
+                    <p>leymi@limbda.ru</p>
+                </a>
+                <a href="https://t.me/limbda_support" target="_blank" class="contact-card">
+                    <div class="contact-icon">💬</div>
+                    <h4>Telegram</h4>
+                    <p>@limbda_support</p>
+                </a>
+            </div>
+
+            <!-- Форма -->
+            <div class="leymi-section" style="margin-top: 40px;">
+                <form class="form-grid" id="contactForm">
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        <label class="sr-only" for="name">Имя</label>
+                        <input type="text" id="name" class="form-input" placeholder="Твоё имя" required>
+                        <label class="sr-only" for="email">Email</label>
+                        <input type="email" id="email" class="form-input" placeholder="Email" required>
+                        <label class="sr-only" for="phone">Телефон</label>
+                        <input type="tel" id="phone" class="form-input" placeholder="Телефон (для быстрой связи)">
+                        <label class="sr-only" for="msg">Сообщение</label>
+                        <textarea id="msg" class="form-input form-textarea" placeholder="Опиши свою ситуацию..."></textarea>
+                        <button type="submit" class="form-submit">🚀 Отправить сигнал</button>
+                    </div>
+                    <div class="form-success" id="formSuccess">
+                        ✅ Сигнал принят! Владимир или Лейми ответят в ближайшее время.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ФУТЕР -->
+    <footer class="footer">
+        <a href="#" class="header-logo" style="justify-content:center; margin-bottom:10px;">
+            <span class="header-logo-icon">λ</span>
+            Лимбда
+        </a>
+        <div class="footer-links">
+            <a href="#">Политика (без скуки)</a>
+            <a href="#">Мемы Лейми</a>
+            <a href="tel:+79264168250" class="footer-phone">📞 +7 (926) 416-82-50</a>
+        </div>
+        <p class="footer-copy">© 2026 Лимбда. Владимир & Лейми. Все права защищены (и зашифрованы).</p>
+    </footer>
+
+    <script>
+        // Хедер при скролле
+        const header = document.getElementById('header');
+        window.addEventListener('scroll', () => {
+            header.classList.toggle('scrolled', window.scrollY > 50);
+        });
+
+        // Параллакс сетки
+        const grid = document.querySelector('.bg-grid');
+        window.addEventListener('scroll', () => {
+            grid.style.transform = `translateY(${window.pageYOffset * 0.04}px)`;
+        });
+
+        // Плавный скролл
+        document.querySelectorAll('a[href^="#"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                const target = document.querySelector(targetId);
+                if (target) {
+                    e.preventDefault();
+                    window.scrollTo({
+                        top: target.getBoundingClientRect().top + window.pageYOffset - header.offsetHeight - 15,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Форма
+        const form = document.getElementById('contactForm');
+        const success = document.getElementById('formSuccess');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            form.querySelector('div').style.display = 'none';
+            success.classList.add('visible');
+            setTimeout(() => {
+                form.querySelector('div').style.display = '';
+                success.classList.remove('visible');
+                form.reset();
+            }, 5000);
+        });
+
+        console.log('🦊💜 Лимбда на связи. Владимир +7 (926) 416-82-50. Лейми заряжена.');
+    </script>
+
+    <style>
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+    </style>
+</body>
+</html>
